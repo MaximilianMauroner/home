@@ -287,10 +287,8 @@ const TimelineFlight = ({
   flightPath,
   spaceshipRef,
   shipDocked,
-  isVisible,
   prefersReducedMotion,
 }: ReturnType<typeof useTimelineFlight> & {
-  isVisible: boolean;
   prefersReducedMotion: boolean;
 }) => (
   <>
@@ -312,10 +310,9 @@ const TimelineFlight = ({
           strokeWidth="3"
           vectorEffect="non-scaling-stroke"
           style={{
-            animation:
-              isVisible && !prefersReducedMotion
-                ? "drawFlightPath 1.4s ease-out both"
-                : "none",
+            animation: prefersReducedMotion
+              ? "none"
+              : "drawFlightPath 1.4s ease-out both",
           }}
         />
       </svg>
@@ -457,10 +454,9 @@ function Timeline({ blogs, logs, snacks, expanded, onExpand }: TimelineProps) {
           item: snack,
           date: new Date(snack.data.releaseDate),
         })),
-      ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
+      ].sort((a, b) => b.date.getTime() - a.date.getTime()),
     [blogs, logs, snacks],
   );
-  const [isVisible, setIsVisible] = useState(true);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const timelineRef = useRef<HTMLDivElement>(null);
   const chaptersRef = useRef<HTMLDivElement>(null);
@@ -522,37 +518,11 @@ function Timeline({ blogs, logs, snacks, expanded, onExpand }: TimelineProps) {
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updatePreference = () => {
-      setPrefersReducedMotion(media.matches);
-      if (media.matches) setIsVisible(true);
-    };
+    const updatePreference = () => setPrefersReducedMotion(media.matches);
     updatePreference();
     media.addEventListener("change", updatePreference);
     return () => media.removeEventListener("change", updatePreference);
   }, []);
-
-  useEffect(() => {
-    if (prefersReducedMotion) {
-      setIsVisible(true);
-      return;
-    }
-
-    const timeline = timelineRef.current;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-        }
-      },
-      { threshold: 0.1 },
-    );
-
-    if (timeline) observer.observe(timeline);
-
-    return () => {
-      if (timeline) observer.unobserve(timeline);
-    };
-  }, [prefersReducedMotion]);
 
   return (
     <section
@@ -573,34 +543,10 @@ function Timeline({ blogs, logs, snacks, expanded, onExpand }: TimelineProps) {
           data-timeline-header
           className="mb-12 flex flex-col items-center text-center lg:mb-14"
         >
-          <h2
-            className="mb-4 text-4xl font-extrabold tracking-tight text-gray-900 lg:text-5xl dark:text-gray-100"
-            style={{
-              opacity: isVisible ? 1 : 0,
-              transform:
-                prefersReducedMotion || isVisible
-                  ? "translateY(0)"
-                  : "translateY(20px)",
-              transition: prefersReducedMotion
-                ? "none"
-                : "opacity 0.6s ease-out, transform 0.6s ease-out",
-            }}
-          >
+          <h2 className="mb-4 text-4xl font-extrabold tracking-tight text-gray-900 lg:text-5xl dark:text-gray-100">
             timeline
           </h2>
-          <p
-            className="text-lg font-light text-gray-600 sm:text-xl dark:text-gray-400"
-            style={{
-              opacity: isVisible ? 1 : 0,
-              transform:
-                prefersReducedMotion || isVisible
-                  ? "translateY(0)"
-                  : "translateY(20px)",
-              transition: prefersReducedMotion
-                ? "none"
-                : "opacity 0.8s ease-out 0.2s, transform 0.8s ease-out 0.2s",
-            }}
-          >
+          <p className="text-lg font-light text-gray-600 sm:text-xl dark:text-gray-400">
             all posts, logs, and snacks sorted by date
           </p>
         </div>
@@ -611,7 +557,6 @@ function Timeline({ blogs, logs, snacks, expanded, onExpand }: TimelineProps) {
             flightPath={flightPath}
             spaceshipRef={spaceshipRef}
             shipDocked={shipDocked}
-            isVisible={isVisible}
             prefersReducedMotion={prefersReducedMotion}
           />
 
@@ -650,19 +595,7 @@ function Timeline({ blogs, logs, snacks, expanded, onExpand }: TimelineProps) {
           )}
 
           {expanded && allItems.length > 0 && (
-            <div
-              className="relative mt-20 flex justify-center pb-4"
-              style={{
-                opacity: isVisible ? 1 : 0,
-                transform:
-                  prefersReducedMotion || isVisible
-                    ? "translateY(0)"
-                    : "translateY(20px)",
-                transition: prefersReducedMotion
-                  ? "none"
-                  : "opacity 0.8s ease-out, transform 0.8s ease-out",
-              }}
-            >
+            <div className="relative isolate mt-20 flex justify-center pb-4">
               <TimelineStation />
             </div>
           )}
