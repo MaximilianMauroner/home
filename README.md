@@ -21,10 +21,10 @@ is the tool inventory.
 | Command | Action |
 | --- | --- |
 | `pnpm install` | Install dependencies |
-| `bun run dev` | Start the development server on `localhost:4321` |
-| `bun run test` | Run the Vitest suite |
-| `bun run build` | Check Astro and build `dist/` |
-| `bun run preview` | Preview the production build |
+| `pnpm run dev` | Start the development server on `localhost:4321` |
+| `pnpm run test` | Run the Vitest suite |
+| `pnpm run build` | Check Astro and build `dist/` |
+| `pnpm run preview` | Preview the production build |
 
 ## Content
 
