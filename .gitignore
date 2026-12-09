@@ -28,5 +28,9 @@ pnpm-debug.log*
 /.agents/*
 !/.agents/skills/
 
+# Python and SQLite state from local scripts
+__pycache__/
+*.sqlite3*
+
 # Local T3 Code project configuration
 t3.json
