@@ -18,6 +18,9 @@ is the tool inventory.
 
 ## Commands
 
+Run `pnpm run check` before you hand off a change. It runs the Astro typecheck
+and the Vitest suite.
+
 | Command | Action |
 | --- | --- |
 | `pnpm install` | Install dependencies |

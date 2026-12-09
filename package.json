@@ -10,6 +10,7 @@
     "dev": "astro dev",
     "start": "astro dev",
     "test": "vitest run",
+    "check": "astro check && vitest run",
     "build": "astro check && astro build",
     "preview": "astro preview",
     "astro": "astro",

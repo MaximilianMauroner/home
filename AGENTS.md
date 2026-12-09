@@ -34,6 +34,8 @@ tools at `mauroner.net`.
   routes, or production output.
 - Test content links and replace local development URLs with
   production-relative URLs before publication.
+- Run `pnpm run check` before you hand off a change. It runs the Astro
+  typecheck and the Vitest suite.
 
 ## Boundaries
 
