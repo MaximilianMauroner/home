@@ -33,7 +33,7 @@ Wait for each AI acceptability answer to commit before the next action; the
 public UI has a 650 ms pending-answer interval. Spotify accepts an Extended
 Streaming History ZIP with Audio JSON entries, not a raw JSON upload. Confirm
 client hydration before upload and inspect the parsed count after import.
-Supporting checks: `bun run test`; `bun run build` when generated output is selected.
+Supporting checks: `pnpm run test`; `pnpm run build` when generated output is selected.
 
 Stop the managed server with `pnpm astro dev stop` from this worktree and
 confirm its recorded PID/port are gone; remove only run-created browser storage, uploads and downloads.

@@ -241,7 +241,7 @@ Check the current listeners and `tailscale serve status` before reusing these
 ports. From this repository, with Node 22 available:
 
 ```sh
-bun run dev --port 43136
+pnpm run dev --port 43136
 tailscale serve --bg --https=8443 http://localhost:43136
 ```
 
@@ -251,5 +251,5 @@ server:
 
 ```sh
 tailscale serve --https=8443 off
-bun astro dev stop
+pnpm exec astro dev stop
 ```

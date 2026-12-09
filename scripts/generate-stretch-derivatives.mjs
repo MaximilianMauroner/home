@@ -6,7 +6,7 @@
  * unless they are older than their source PNG, so a normal run only encodes the
  * artwork you just added.
  *
- * Usage: bun run stretches:derivatives [--force]
+ * Usage: pnpm run stretches:derivatives [--force]
  */
 import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";

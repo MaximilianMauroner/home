@@ -29,8 +29,8 @@ tools at `mauroner.net`.
 ## Validation
 
 - Run focused tests for the files you change.
-- Use `bun run test` for the normal test suite.
-- Use `bun run build` when the change affects Astro integration, generated
+- Use `pnpm run test` for the normal test suite.
+- Use `pnpm run build` when the change affects Astro integration, generated
   routes, or production output.
 - Test content links and replace local development URLs with
   production-relative URLs before publication.
