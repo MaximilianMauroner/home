@@ -223,6 +223,24 @@
   --tool-accent-text: oklch(0.79 0.075 185);
 }
 
+.tool-theme-ticktick {
+  --tool-accent: #305ead;
+  --tool-accent-foreground: white;
+  --tool-accent-text: #305ead;
+}
+
+.dark .tool-theme-ticktick {
+  color-scheme: dark;
+  --tool-accent: #97bcff;
+  --tool-accent-foreground: #102441;
+  --tool-accent-text: #97bcff;
+}
+
+.tool-theme-ticktick :is(button, input, select):focus-visible {
+  outline: 2px solid var(--tool-accent);
+  outline-offset: 3px;
+}
+
 .tool-theme-whatsapp {
   --tool-accent: oklch(0.7 0.11 150);
   --tool-accent-foreground: oklch(0.15 0.028 150);

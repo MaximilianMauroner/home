@@ -111,6 +111,15 @@ export const TOOL_CATALOG = {
     labels: ["local", "no account"],
     tags: ["stretching", "fitness", "routine"],
   },
+  "ticktick-habits": {
+    category: "data",
+    status: "experimental",
+    featured: 68,
+    privacy: "local",
+    access: "local file",
+    labels: ["local file", "no account"],
+    tags: ["ticktick", "habits", "excel", "xlsx", "data-analysis"],
+  },
   "whatsapp-stats": {
     category: "data",
     status: "stable",

@@ -9,6 +9,7 @@ export const TOOL_THEME_CLASSES: Record<string, string> = {
   "readwise-tags-mapper": "tool-theme-readwise",
   "spotify-stats": "tool-theme-spotify",
   stretching: "tool-theme-stretching",
+  "ticktick-habits": "tool-theme-ticktick",
   "whatsapp-stats": "tool-theme-whatsapp",
 };
 
