@@ -18,13 +18,15 @@ is the tool inventory.
 
 ## Commands
 
-Run `pnpm run check` before you hand off a change. It runs the Astro typecheck
-and the Vitest suite.
+Use the Node version in `.nvmrc` and the pnpm version pinned in `package.json`.
+Run `pnpm run check` before you hand off a change. Pull requests run the same
+check when ready for review. Drafts skip the job.
 
 | Command | Action |
 | --- | --- |
-| `pnpm install` | Install dependencies |
+| `pnpm install --frozen-lockfile` | Install the locked dependencies |
 | `pnpm run dev` | Start the development server on `localhost:4321` |
+| `pnpm run check` | Run the Astro typecheck and Vitest suite |
 | `pnpm run test` | Run the Vitest suite |
 | `pnpm run build` | Check Astro and build `dist/` |
 | `pnpm run preview` | Preview the production build |
