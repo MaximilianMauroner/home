@@ -80,15 +80,17 @@ export default function SpotifyStats() {
   };
 
   useEffect(() => {
-    if (files.length > 0) {
-      handleProcessFile();
-    }
-  }, [files]);
+    if (!files.length) return;
+    const controller = new AbortController();
+    void handleProcessFile(controller.signal);
+    return () => controller.abort();
+  }, [files, timeframe, isCustomRange, dateRange]);
 
   const processInChunks = async (
     tracks: Track[],
     startDate: Date,
     endDate: Date | null,
+    signal: AbortSignal,
   ) => {
     const results = {
       tracks: new Map<string, Track[]>(),
@@ -99,6 +101,7 @@ export default function SpotifyStats() {
     let processedChunks = 0;
 
     for (let i = 0; i < tracks.length; i += CHUNK_SIZE) {
+      if (signal.aborted) break;
       const chunk = tracks.slice(i, i + CHUNK_SIZE);
 
       // Process each chunk
@@ -134,7 +137,7 @@ export default function SpotifyStats() {
     return results;
   };
 
-  const handleProcessFile = async () => {
+  const handleProcessFile = async (signal: AbortSignal) => {
     try {
       setIsLoading(true);
       setProgress(0);
@@ -164,9 +167,12 @@ export default function SpotifyStats() {
             return date;
           })();
 
-      const endDate = isCustomRange ? new Date(dateRange.end) : null;
+      const endDate = isCustomRange
+        ? new Date(`${dateRange.end}T23:59:59.999Z`)
+        : null;
 
-      const results = await processInChunks(allTracks, startDate, endDate);
+      const results = await processInChunks(allTracks, startDate, endDate, signal);
+      if (signal.aborted) return;
 
       setTracks(results.tracks);
       setArtists(results.artists);
@@ -174,16 +180,12 @@ export default function SpotifyStats() {
       console.error("Error parsing JSON:", error);
       setStatus("Error processing JSON data");
     } finally {
-      setIsLoading(false);
-      setProgress(0);
+      if (!signal.aborted) {
+        setIsLoading(false);
+        setProgress(0);
+      }
     }
   };
-
-  useEffect(() => {
-    if (tracks.size > 0) {
-      handleProcessFile();
-    }
-  }, [timeframe]);
 
   // Memoize the sorted artists and tracks
   const sortedArtists = useMemo(
@@ -269,7 +271,7 @@ export default function SpotifyStats() {
               className="tool-field h-11 w-full file:mr-4 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-foreground"
             />
           </label>
-          {tracks.size > 0 && (
+          {files.length > 0 && (
             <button
               type="button"
               onClick={resetData}
@@ -303,7 +305,7 @@ export default function SpotifyStats() {
         </div>
       </div>
 
-      {tracks.size === 0 && (
+      {files.length === 0 && (
         <section className="grid gap-4 text-sm md:grid-cols-3">
           <div className="rounded-lg border border-border bg-card px-4 py-4">
             <h2 className="font-semibold text-foreground">Local processing</h2>
@@ -329,7 +331,7 @@ export default function SpotifyStats() {
         </section>
       )}
 
-      {tracks.size > 0 && (
+      {files.length > 0 && (
         <div className="relative space-y-4">
           {isLoading && (
             <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-background/50 backdrop-blur-sm">
@@ -432,10 +434,8 @@ export default function SpotifyStats() {
             {isCustomRange && (
               <button
                 type="button"
-                onClick={() => {
-                  setDateRange(pendingDateRange);
-                  handleProcessFile();
-                }}
+                onClick={() => setDateRange(pendingDateRange)}
+                disabled={!pendingDateRange.start || !pendingDateRange.end}
                 className="tool-button w-full"
               >
                 Apply Range
@@ -443,17 +443,23 @@ export default function SpotifyStats() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="tool-panel">
-              <h2 className="mb-4 text-xl font-semibold">Artists</h2>
-              {ArtistList}
-            </div>
+          {tracks.size === 0 ? (
+            !isLoading && (
+              <p role="status">No plays found in this range. Try another range.</p>
+            )
+          ) : (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="tool-panel">
+                <h2 className="mb-4 text-xl font-semibold">Artists</h2>
+                {ArtistList}
+              </div>
 
-            <div className="tool-panel">
-              <h2 className="mb-4 text-xl font-semibold">Tracks</h2>
-              {TrackList}
+              <div className="tool-panel">
+                <h2 className="mb-4 text-xl font-semibold">Tracks</h2>
+                {TrackList}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
     </div>
