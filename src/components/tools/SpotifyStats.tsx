@@ -1,7 +1,9 @@
 import { useEffect, useState, useRef, useMemo } from "react";
+import dayjs from "dayjs";
 import JSZip from "jszip";
 import { type Track } from "@/types/spotify";
 
+const presetMonths: Record<string, number> = { month: 1, "6months": 6, year: 12 };
 const CHUNK_SIZE = 1000; // Process 1000 tracks at a time
 
 export default function SpotifyStats() {
@@ -11,14 +13,12 @@ export default function SpotifyStats() {
   const [tracks, setTracks] = useState<Map<string, Track[]>>(new Map());
   const [artists, setArtists] = useState<Map<string, number>>(new Map());
   const [timeframe, setTimeframe] = useState<string>("year");
-  const [dateRange, setDateRange] = useState<{
-    start: string;
-    end: string;
-  }>({
-    start: new Date(new Date().setFullYear(new Date().getFullYear() - 1))
-      .toISOString()
-      .split("T")[0],
-    end: new Date().toISOString().split("T")[0],
+  const [dateRange, setDateRange] = useState(() => {
+    const today = dayjs();
+    return {
+      start: today.subtract(1, "year").format("YYYY-MM-DD"),
+      end: today.format("YYYY-MM-DD"),
+    };
   });
   const [isCustomRange, setIsCustomRange] = useState(false);
   const [pendingDateRange, setPendingDateRange] = useState<{
@@ -80,15 +80,17 @@ export default function SpotifyStats() {
   };
 
   useEffect(() => {
-    if (files.length > 0) {
-      handleProcessFile();
-    }
-  }, [files]);
+    if (!files.length) return;
+    const controller = new AbortController();
+    void handleProcessFile(controller.signal);
+    return () => controller.abort();
+  }, [files, timeframe, isCustomRange, dateRange]);
 
   const processInChunks = async (
     tracks: Track[],
     startDate: Date,
-    endDate: Date | null,
+    endExclusive: Date | null,
+    signal: AbortSignal,
   ) => {
     const results = {
       tracks: new Map<string, Track[]>(),
@@ -99,15 +101,15 @@ export default function SpotifyStats() {
     let processedChunks = 0;
 
     for (let i = 0; i < tracks.length; i += CHUNK_SIZE) {
+      if (signal.aborted) break;
       const chunk = tracks.slice(i, i + CHUNK_SIZE);
 
       // Process each chunk
       for (const track of chunk) {
         if (!track.skipped && track.ms_played > 10000) {
           const trackDate = new Date(track.ts);
-          if (endDate && (trackDate < startDate || trackDate > endDate))
+          if (trackDate < startDate || (endExclusive && trackDate >= endExclusive))
             continue;
-          if (!endDate && trackDate < startDate) continue;
 
           const trackUri = track.spotify_track_uri;
           if (!trackUri) continue;
@@ -134,7 +136,7 @@ export default function SpotifyStats() {
     return results;
   };
 
-  const handleProcessFile = async () => {
+  const handleProcessFile = async (signal: AbortSignal) => {
     try {
       setIsLoading(true);
       setProgress(0);
@@ -143,30 +145,25 @@ export default function SpotifyStats() {
         JSON.parse(file.content),
       );
 
-      const now = new Date();
+      const today = dayjs().startOf("day");
       const startDate = isCustomRange
-        ? new Date(dateRange.start)
-        : (() => {
-            const date = new Date();
-            switch (timeframe) {
-              case "month":
-                date.setMonth(now.getMonth() - 1);
-                break;
-              case "6months":
-                date.setMonth(now.getMonth() - 6);
-                break;
-              case "year":
-                date.setFullYear(now.getFullYear() - 1);
-                break;
-              case "all":
-                return new Date(0);
-            }
-            return date;
-          })();
+        ? dayjs(dateRange.start).startOf("day").toDate()
+        : timeframe === "all"
+          ? new Date(0)
+          : today.subtract(presetMonths[timeframe], "month").toDate();
 
-      const endDate = isCustomRange ? new Date(dateRange.end) : null;
+      // Advance the calendar date, since a local day can span 23 or 25 hours.
+      const endExclusive = isCustomRange
+        ? dayjs(dateRange.end).add(1, "day").startOf("day").toDate()
+        : null;
 
-      const results = await processInChunks(allTracks, startDate, endDate);
+      const results = await processInChunks(
+        allTracks,
+        startDate,
+        endExclusive,
+        signal,
+      );
+      if (signal.aborted) return;
 
       setTracks(results.tracks);
       setArtists(results.artists);
@@ -174,16 +171,12 @@ export default function SpotifyStats() {
       console.error("Error parsing JSON:", error);
       setStatus("Error processing JSON data");
     } finally {
-      setIsLoading(false);
-      setProgress(0);
+      if (!signal.aborted) {
+        setIsLoading(false);
+        setProgress(0);
+      }
     }
   };
-
-  useEffect(() => {
-    if (tracks.size > 0) {
-      handleProcessFile();
-    }
-  }, [timeframe]);
 
   // Memoize the sorted artists and tracks
   const sortedArtists = useMemo(
@@ -269,7 +262,7 @@ export default function SpotifyStats() {
               className="tool-field h-11 w-full file:mr-4 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-foreground"
             />
           </label>
-          {tracks.size > 0 && (
+          {files.length > 0 && (
             <button
               type="button"
               onClick={resetData}
@@ -303,7 +296,7 @@ export default function SpotifyStats() {
         </div>
       </div>
 
-      {tracks.size === 0 && (
+      {files.length === 0 && (
         <section className="grid gap-4 text-sm md:grid-cols-3">
           <div className="rounded-lg border border-border bg-card px-4 py-4">
             <h2 className="font-semibold text-foreground">Local processing</h2>
@@ -329,7 +322,7 @@ export default function SpotifyStats() {
         </section>
       )}
 
-      {tracks.size > 0 && (
+      {files.length > 0 && (
         <div className="relative space-y-4">
           {isLoading && (
             <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-background/50 backdrop-blur-sm">
@@ -432,10 +425,8 @@ export default function SpotifyStats() {
             {isCustomRange && (
               <button
                 type="button"
-                onClick={() => {
-                  setDateRange(pendingDateRange);
-                  handleProcessFile();
-                }}
+                onClick={() => setDateRange(pendingDateRange)}
+                disabled={!pendingDateRange.start || !pendingDateRange.end}
                 className="tool-button w-full"
               >
                 Apply Range
@@ -443,17 +434,23 @@ export default function SpotifyStats() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="tool-panel">
-              <h2 className="mb-4 text-xl font-semibold">Artists</h2>
-              {ArtistList}
-            </div>
+          {tracks.size === 0 ? (
+            !isLoading && (
+              <p role="status">No plays found in this range. Try another range.</p>
+            )
+          ) : (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="tool-panel">
+                <h2 className="mb-4 text-xl font-semibold">Artists</h2>
+                {ArtistList}
+              </div>
 
-            <div className="tool-panel">
-              <h2 className="mb-4 text-xl font-semibold">Tracks</h2>
-              {TrackList}
+              <div className="tool-panel">
+                <h2 className="mb-4 text-xl font-semibold">Tracks</h2>
+                {TrackList}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
     </div>
