@@ -1,3 +1,4 @@
+import z from "zod";
 import {
   categoryEnum,
   locationEnum,
@@ -230,29 +231,36 @@ export const getDocumentPage = async (
   const selectedLocations = locations.length > 0 ? locations : ["archive"];
   const selectedCategories = categories.length > 0 ? categories : ["article"];
   const docs: ReadwiseItem[] = [];
-  let nextPageCursor: string | null = null;
-  const hasSingleFilterPair =
+  const singlePair =
     selectedLocations.length === 1 && selectedCategories.length === 1;
+  // A combined page advances only the filter pairs with more results.
+  const cursors = !singlePair && pageCursor
+    ? z.record(z.string(), z.string()).parse(JSON.parse(pageCursor))
+    : null;
+  const next: Record<string, string> = {};
 
   for (const loc of selectedLocations) {
     const location = locationEnum.parse(loc);
     for (const cat of selectedCategories) {
       const category = categoryEnum.parse(cat);
+      const key = `${location}:${category}`;
+      if (cursors && !cursors[key]) continue;
       const page = await fetchDocumentListPageApi(token, {
         location,
         category,
-        pageCursor: hasSingleFilterPair ? pageCursor : null,
+        pageCursor: cursors ? cursors[key] : pageCursor,
       });
-      docs.push(...page.results);
-      if (hasSingleFilterPair) {
-        nextPageCursor = page.nextPageCursor;
+      if (singlePair) {
+        return { docs: page.results, nextPageCursor: page.nextPageCursor };
       }
+      docs.push(...page.results);
+      if (page.nextPageCursor) next[key] = page.nextPageCursor;
     }
   }
 
   return {
     docs,
-    nextPageCursor,
+    nextPageCursor: Object.keys(next).length ? JSON.stringify(next) : null,
   };
 };
 
