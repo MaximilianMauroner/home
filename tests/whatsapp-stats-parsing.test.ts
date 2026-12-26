@@ -46,6 +46,36 @@ describe("WhatsApp stats parsing", () => {
     ]);
   });
 
+  test("uses later month-first evidence for earlier ambiguous dates", () => {
+    const { messages } = parseChat(
+      "01/12/25, 10:00 AM - Alice: hi\n01/13/25, 10:01 AM - Bob: hey",
+    );
+    expect(messages.map(({ date }) => date)).toEqual([
+      "12/01/2025",
+      "13/01/2025",
+    ]);
+    expect(gapHoursBetweenMessages(messages[0], messages[1])).toBeCloseTo(
+      24 + 1 / 60,
+    );
+  });
+
+  test("keeps a one-minute reply across midnight in bracketed exports", () => {
+    const { messages } = parseChat(
+      "[1/31/25, 11:59 PM] Alice: hi\n[2/1/25, 12:00 AM] Bob: hey",
+    );
+    expect(gapHoursBetweenMessages(messages[0], messages[1])).toBeCloseTo(1 / 60);
+  });
+
+  test.each(["", "31/01/25", "02/31/25"])(
+    "keeps day-first fallback without valid month-first evidence (%s)",
+    (date) => {
+      const { messages } = parseChat(
+        `01/12/25, 10:00 - Alice: hi\n${date}, 10:01 - Bob: hey`,
+      );
+      expect(messages[0].date).toBe("01/12/2025");
+    },
+  );
+
   test("does not drop real user text that resembles a system message", () => {
     const parsed = parseChat(
       "31/12/24, 09:00 - Alice: the event was added to the calendar",
