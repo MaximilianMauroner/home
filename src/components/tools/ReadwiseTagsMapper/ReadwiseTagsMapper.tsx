@@ -395,8 +395,7 @@ function ReadwiseTagsMapper() {
       setExtractedTags(data.tags);
 
       const tags = data.doc ? Object.keys(data.doc.tags) : [];
-
-      tags.sort((a, b) => a.localeCompare(b));
+      setDocumentTags(tags.sort((a, b) => a.localeCompare(b)));
 
       const tagSet = new Set(data.tags);
       setSelectedTags(tagSet);
