@@ -22,7 +22,10 @@ const isValidDate = ({ day, month, year }: DateParts): boolean => {
   );
 };
 
-const flexibleDateParts = (datePart: string): DateParts | null => {
+const flexibleDateParts = (
+  datePart: string,
+  monthFirst = false,
+): DateParts | null => {
   const match = datePart.trim().match(/^(\d{1,2})[./](\d{1,2})[./](\d{2,4})$/);
   if (!match) return null;
 
@@ -30,18 +33,11 @@ const flexibleDateParts = (datePart: string): DateParts | null => {
   const second = Number(match[2]);
   const year = fullYear(Number(match[3]));
 
-  const candidates: DateParts[] = [];
-  if (first > 12 && second <= 12) {
-    candidates.push({ day: first, month: second, year });
-  } else if (second > 12 && first <= 12) {
-    candidates.push({ day: second, month: first, year });
-  } else {
-    // Ambiguous exports are treated as day-first, matching the original tool
-    // and most non-US WhatsApp exports.
-    candidates.push({ day: first, month: second, year });
-    candidates.push({ day: second, month: first, year });
-  }
-
+  const dayFirstDate = { day: first, month: second, year };
+  const monthFirstDate = { day: second, month: first, year };
+  const candidates = monthFirst
+    ? [monthFirstDate, dayFirstDate]
+    : [dayFirstDate, monthFirstDate];
   return candidates.find(isValidDate) ?? null;
 };
 
@@ -72,8 +68,9 @@ const normalizeTime = (timePart: string): string | null => {
 export const normalizeExportDateTime = (
   datePart: string,
   timePart: string,
+  monthFirst = false,
 ): { date: string; time: string; year: number } | null => {
-  const date = flexibleDateParts(datePart);
+  const date = flexibleDateParts(datePart, monthFirst);
   const time = normalizeTime(timePart);
   if (!date || !time) return null;
 

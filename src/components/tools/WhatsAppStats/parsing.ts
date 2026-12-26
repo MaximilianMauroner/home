@@ -69,14 +69,34 @@ const splitUserAndText = (
   return { user, text };
 };
 
-const parseMessageStart = (line: string): MessageStart | null => {
-  const bracketed = line.match(BRACKETED_TIMESTAMP);
-  const dashed = line.match(DASH_TIMESTAMP);
-  const match = bracketed ?? dashed;
+const matchTimestamp = (line: string) =>
+  line.match(BRACKETED_TIMESTAMP) ?? line.match(DASH_TIMESTAMP);
+
+// Keep the day-first default when dates are ambiguous or evidence conflicts.
+const usesMonthFirstDates = (lines: string[]): boolean => {
+  let monthFirst = false;
+  for (const line of lines) {
+    const match = matchTimestamp(line);
+    if (!match) continue;
+    const [, date, time] = match;
+    const [first, second] = date.split(/[./]/, 2).map(Number);
+    if (first <= 12 && (second <= 12 || monthFirst)) continue;
+    if (!normalizeExportDateTime(date, time)) continue;
+    if (first > 12) return false;
+    monthFirst = true;
+  }
+  return monthFirst;
+};
+
+const parseMessageStart = (
+  line: string,
+  monthFirst: boolean,
+): MessageStart | null => {
+  const match = matchTimestamp(line);
   if (!match) return null;
 
   const [, datePart, timePart, remainder] = match;
-  const normalized = normalizeExportDateTime(datePart, timePart);
+  const normalized = normalizeExportDateTime(datePart, timePart, monthFirst);
   const userAndText = splitUserAndText(remainder);
   if (!normalized || !userAndText) return null;
 
@@ -101,6 +121,7 @@ export const parseChat = (
   onProgress?: ParseProgressCallback,
 ): ParsedChat => {
   const lines = text.split(/\r?\n/);
+  const monthFirst = usesMonthFirstDates(lines);
   const participants = new Set<string>();
   const messages: ParsedMessage[] = [];
   let current: MessageStart | null = null;
@@ -137,7 +158,7 @@ export const parseChat = (
   };
 
   for (const [index, line] of lines.entries()) {
-    const start = parseMessageStart(line);
+    const start = parseMessageStart(line, monthFirst);
     if (start) {
       flush();
       current = start;
